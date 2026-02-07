@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aditi • Birthday Countdown</title>
+  <style>
+    :root{
+      --bg:#05060f;
+      --glass: rgba(255,255,255,.08);
+      --stroke: rgba(255,255,255,.14);
+      --text:#f7f7ff;
+      --muted:#c8c8f2;
+      --pink:#ff4fa3;
+      --violet:#9b7bff;
+      --aqua:#56e0ff;
+      --gold:#ffd26f;
+      --shadow: 0 30px 120px rgba(0,0,0,.65);
+      --r: 26px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: var(--bg);
+      color: var(--text);
+      overflow:hidden;
+    }
+
+    /* Aurora background */
+    .aurora{
+      position:fixed; inset:-20%;
+      background:
+        radial-gradient(800px 500px at 20% 20%, rgba(255,79,163,.22), transparent 60%),
+        radial-gradient(900px 520px at 80% 35%, rgba(155,123,255,.20), transparent 62%),
+        radial-gradient(850px 520px at 50% 80%, rgba(86,224,255,.16), transparent 64%),
+        linear-gradient(180deg, #060616 0%, #05060f 55%, #04040c 100%);
+      filter: blur(0px);
+      animation: drift 12s ease-in-out infinite alternate;
+      transform: scale(1.1);
+      z-index:-5;
+    }
+    @keyframes drift{
+      from{ transform: scale(1.08) translate(-8px, -6px); }
+      to{ transform: scale(1.12) translate(10px, 8px); }
+    }
+
+    /* Stars */
+    canvas#stars{position:fixed; inset:0; z-index:-4}
+    canvas#confetti{position:fixed; inset:0; z-index:50; pointer-events:none}
+    .hearts{
+      position:fixed; inset:0; z-index:30; pointer-events:none; overflow:hidden;
+    }
+    .h{
+      position:absolute;
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,.55));
+      animation: floatUp linear forwards;
+      opacity:.9;
+    }
+    @keyframes floatUp{
+      from{ transform: translateY(30px) scale(.9); opacity:0 }
+      10%{ opacity:.95 }
+      to{ transform: translateY(-110vh) scale(1.35); opacity:0 }
+    }
+
+    /* Layout */
+    .wrap{
+      height:100%;
+      display:grid;
+      place-items:center;
+      padding: 18px;
+    }
+    .card{
+      width: min(980px, 100%);
+      border-radius: var(--r);
+      background: var(--glass);
+      border:1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+      position:relative;
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(800px 260px at 20% 20%, rgba(255,79,163,.20), transparent 60%),
+        radial-gradient(900px 300px at 80% 40%, rgba(86,224,255,.12), transparent 62%);
+      pointer-events:none;
+      opacity:.9;
+    }
+    .inner{position:relative; padding: 26px;}
+
+    .top{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:14px;
+      flex-wrap:wrap;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.14);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    h1{
+      margin: 10px 0 0;
+      font-size: clamp(34px, 5.4vw, 62px);
+      letter-spacing: -1px;
+      line-height:1.02;
+    }
+    .sub{
+      margin: 12px 0 0;
+      color: var(--muted);
+      line-height:1.85;
+      font-size: 16px;
+      max-width: 62ch;
+    }
+    .actions{
+      display:flex; gap:10px; flex-wrap:wrap;
+      align-items:center;
+      margin-top: 16px;
+    }
+    .btn{
+      padding: 10px 14px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.07);
+      color: var(--text);
+      font-weight: 900;
+      cursor:pointer;
+      transition: transform .12s ease, filter .12s ease;
+      user-select:none;
+    }
+    .btn:hover{filter:brightness(1.06)}
+    .btn:active{transform: translateY(1px)}
+    .btn.primary{
+      border:none;
+      background: linear-gradient(135deg, var(--pink), var(--violet));
+      box-shadow: 0 18px 50px rgba(155,123,255,.20);
+    }
+
+    /* Flip tiles */
+    .grid{
+      margin-top: 22px;
+      display:grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap:14px;
+    }
+    @media (max-width: 720px){
+      .grid{grid-template-columns: repeat(2, minmax(0,1fr));}
+    }
+    .tile{
+      border-radius: 22px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      overflow:hidden;
+      position:relative;
+      min-height: 140px;
+    }
+    .tile::after{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.07), transparent 45%),
+        radial-gradient(520px 220px at 50% 0%, rgba(255,210,111,.10), transparent 60%);
+      pointer-events:none;
+      opacity:.8;
+    }
+    .tInner{position:relative; padding: 14px 14px 16px; height:100%;}
+    .label{
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+    }
+    .flip{
+      margin-top: 12px;
+      border-radius: 18px;
+      background: rgba(0,0,0,.30);
+      border:1px solid rgba(255,255,255,.10);
+      display:grid;
+      place-items:center;
+      height: 86px;
+      position:relative;
+      overflow:hidden;
+    }
+    .num{
+      font-size: 46px;
+      font-weight: 1000;
+      letter-spacing: .02em;
+      text-shadow: 0 24px 90px rgba(0,0,0,.55);
+    }
+    .flipLine{
+      position:absolute;
+      left:0; right:0;
+      top:50%;
+      height:1px;
+      background: rgba(255,255,255,.14);
+    }
+    .pulse{
+      animation: pulse .9s ease;
+    }
+    @keyframes pulse{
+      from{ transform: translateY(0px) scale(1.0); filter:brightness(1.0); }
+      40%{ transform: translateY(-1px) scale(1.02); filter:brightness(1.12); }
+      to{ transform: translateY(0px) scale(1.0); filter:brightness(1.0); }
+    }
+
+    /* Type line */
+    .typeBox{
+      margin-top: 18px;
+      border-radius: 22px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      padding: 16px 16px;
+      line-height: 1.9;
+      color: rgba(255,255,255,.92);
+      min-height: 76px;
+    }
+    .cursor{
+      display:inline-block;
+      width:10px;
+      height:18px;
+      background: rgba(255,255,255,.85);
+      border-radius: 2px;
+      vertical-align: -3px;
+      animation: blink 1s infinite;
+      margin-left: 2px;
+    }
+    @keyframes blink{ 0%,49%{opacity:1} 50%,100%{opacity:0} }
+
+    /* Footer note */
+    .note{
+      margin-top: 14px;
+      color: var(--muted);
+      opacity:.9;
+      font-size: 13px;
+      line-height:1.7;
+    }
+    .note b{color:rgba(255,255,255,.92)}
+  </style>
+</head>
+<body>
+  <div class="aurora"></div>
+  <canvas id="stars"></canvas>
+  <canvas id="confetti"></canvas>
+  <div class="hearts" id="hearts"></div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="inner">
+        <div class="top">
+          <div>
+            <div class="badge">🎂 Feb 09 • Aditi • Countdown • Made with 💛</div>
+            <h1 id="headline">Aditi’s Birthday Countdown ✨</h1>
+            <p class="sub" id="subtitle">
+              Every second is one step closer to celebrating you.
+              (K-drama energy 🎬 + ice-cream vibes 🍦 + main-character glow ✨)
+            </p>
+
+            <div class="actions">
+              <button class="btn primary" id="celebrate">🎉 Celebrate</button>
+              <button class="btn" id="heartsBtn">💖 Hearts</button>
+              <button class="btn" id="wishBtn">💌 Wish</button>
+              <button class="btn" id="copyBtn">📋 Copy message</button>
+            </div>
+          </div>
+
+          <div class="badge" id="liveTag">⏳ Live countdown running…</div>
+        </div>
+
+        <div class="grid">
+          <div class="tile">
+            <div class="tInner">
+              <div class="label">Days</div>
+              <div class="flip"><div class="flipLine"></div><div class="num" id="days">--</div></div>
+            </div>
+          </div>
+          <div class="tile">
+            <div class="tInner">
+              <div class="label">Hours</div>
+              <div class="flip"><div class="flipLine"></div><div class="num" id="hours">--</div></div>
+            </div>
+          </div>
+          <div class="tile">
+            <div class="tInner">
+              <div class="label">Minutes</div>
+              <div class="flip"><div class="flipLine"></div><div class="num" id="mins">--</div></div>
+            </div>
+          </div>
+          <div class="tile">
+            <div class="tInner">
+              <div class="label">Seconds</div>
+              <div class="flip"><div class="flipLine"></div><div class="num" id="secs">--</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="typeBox">
+          <span id="typed"></span><span class="cursor"></span>
+        </div>
+
+        <div class="note">
+          
+          <br/><b>Aditi <b> Feb 09</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  /* ===== Personalize here ===== */
+  const FROM_NAME = "Karan";
+  const NAME = "Aditi";
+  const TARGET_MONTH = 1; // Feb (0=Jan, 1=Feb)
+  const TARGET_DAY = 9;
+  /* =========================== */
+
+  const $ = (id)=>document.getElementById(id);
+
+  /* Stars background */
+  const starCanvas = $("stars");
+  const sctx = starCanvas.getContext("2d");
+  let stars = [];
+  function sResize(){
+    starCanvas.width = innerWidth * devicePixelRatio;
+    starCanvas.height = innerHeight * devicePixelRatio;
+    sctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    stars = Array.from({length: 170}, ()=>({
+      x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+      r: Math.random()*1.6, a: .2 + Math.random()*.8, tw: .004 + Math.random()*.012
+    }));
+  }
+  addEventListener("resize", sResize); sResize();
+  (function tick(){
+    sctx.clearRect(0,0,innerWidth,innerHeight);
+    for(const st of stars){
+      st.a += (Math.random()-.5)*st.tw;
+      st.a = Math.max(.10, Math.min(1, st.a));
+      sctx.globalAlpha = st.a;
+      sctx.fillStyle="white";
+      sctx.beginPath(); sctx.arc(st.x, st.y, st.r, 0, Math.PI*2); sctx.fill();
+    }
+    sctx.globalAlpha=1;
+    requestAnimationFrame(tick);
+  })();
+
+  /* Confetti */
+  const confCanvas = $("confetti");
+  const cctx = confCanvas.getContext("2d");
+  let confetti = [];
+  function cResize(){
+    confCanvas.width = innerWidth * devicePixelRatio;
+    confCanvas.height = innerHeight * devicePixelRatio;
+    cctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  }
+  addEventListener("resize", cResize); cResize();
+
+  function burstConfetti(n=180){
+    const w=innerWidth, h=innerHeight;
+    for(let i=0;i<n;i++){
+      confetti.push({
+        x: Math.random()*w, y: -20 - Math.random()*h*0.2,
+        r: 3 + Math.random()*4,
+        vx: -2 + Math.random()*4,
+        vy: 2 + Math.random()*6,
+        rot: Math.random()*Math.PI,
+        vr: -0.2 + Math.random()*0.4,
+        life: 220 + Math.random()*90,
+        hue: [330, 260, 210, 45][Math.floor(Math.random()*4)],
+        sat: 92, light: 60
+      });
+    }
+  }
+  (function confTick(){
+    cctx.clearRect(0,0,innerWidth,innerHeight);
+    confetti = confetti.filter(p=>p.life>0);
+    for(const p of confetti){
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; p.rot+=p.vr; p.life--;
+      cctx.save();
+      cctx.translate(p.x,p.y);
+      cctx.rotate(p.rot);
+      cctx.fillStyle = `hsl(${p.hue} ${p.sat}% ${p.light}%)`;
+      cctx.fillRect(-p.r, -p.r, p.r*2, p.r*1.4);
+      cctx.restore();
+    }
+    requestAnimationFrame(confTick);
+  })();
+
+  /* Hearts */
+  const heartsLayer = $("hearts");
+  const HEARTS = ["💖","💗","💘","💝","💓","💞","✨","💋","🍦","🎬"];
+  function launchHearts(count=18){
+    for(let i=0;i<count;i++){
+      const el = document.createElement("div");
+      el.className = "h";
+      el.textContent = HEARTS[Math.floor(Math.random()*HEARTS.length)];
+      el.style.left = Math.random()*100 + "vw";
+      el.style.bottom = (-10 - Math.random()*20) + "px";
+      el.style.fontSize = (16 + Math.random()*20) + "px";
+      el.style.animationDuration = (4.2 + Math.random()*3.6) + "s";
+      el.style.opacity = (0.65 + Math.random()*0.35);
+      heartsLayer.appendChild(el);
+      el.addEventListener("animationend", ()=> el.remove());
+    }
+  }
+
+  /* Countdown to next Feb 09 */
+  function nextBirthday(){
+    const now = new Date();
+    let y = now.getFullYear();
+    const b = new Date(y, TARGET_MONTH, TARGET_DAY, 0,0,0,0);
+    if(now > b) y += 1;
+    return new Date(y, TARGET_MONTH, TARGET_DAY, 0,0,0,0);
+  }
+  function setFlip(id, value){
+    const el = $(id);
+    const v = String(value);
+    if(el.textContent !== v){
+      el.textContent = v;
+      el.parentElement.classList.remove("pulse");
+      void el.parentElement.offsetWidth; // reflow to restart animation
+      el.parentElement.classList.add("pulse");
+    }
+  }
+
+  function updateCountdown(){
+    const target = nextBirthday();
+    const now = new Date();
+    const diff = target - now;
+
+    const isBday = (now.getMonth()===TARGET_MONTH && now.getDate()===TARGET_DAY);
+
+    if(isBday){
+      $("headline").textContent = `HAPPY BIRTHDAY ${NAME.toUpperCase()} 🎂✨`;
+      $("subtitle").textContent =
+        "Today is your day. You’re the main character — and you deserve the sweetest, happiest moments. 🍦🎬💖";
+      $("liveTag").textContent = "🎉 It’s Feb 09 — Birthday mode!";
+      setFlip("days", 0); setFlip("hours", 0); setFlip("mins", 0); setFlip("secs", 0);
+      burstConfetti(220);
+      launchHearts(24);
+      return;
+    }
+
+    const total = Math.max(0, Math.floor(diff/1000));
+    const days = Math.floor(total/(24*3600));
+    const hrs  = Math.floor((total%(24*3600))/3600);
+    const mins = Math.floor((total%3600)/60);
+    const secs = total%60;
+
+    setFlip("days", days);
+    setFlip("hours", String(hrs).padStart(2,"0"));
+    setFlip("mins", String(mins).padStart(2,"0"));
+    setFlip("secs", String(secs).padStart(2,"0"));
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  /* Typewriter */
+  const LINES = [
+    `${NAME}, the countdown is on… and my favorite day is coming.`,
+    "You deserve calm love, loud happiness, and soft moments that feel safe. 💛",
+    "K-drama nights, ice-cream smiles, and a day that feels like a perfect episode. 🎬🍦",
+    `— from ${FROM_NAME}`
+  ];
+  let tLine=0, tChar=0;
+  function type(){
+    const current = LINES[tLine];
+    $("typed").textContent = current.slice(0, tChar);
+    tChar++;
+    if(tChar <= current.length){
+      setTimeout(type, 18 + Math.random()*26);
+    }else{
+      tLine++;
+      if(tLine >= LINES.length){
+        setTimeout(()=>{ tLine=0; tChar=0; type(); }, 1400);
+      }else{
+        setTimeout(()=>{ tChar=0; $("typed").textContent=""; type(); }, 650);
+      }
+    }
+  }
+  type();
+
+  /* Buttons */
+  $("celebrate").addEventListener("click", ()=>{
+    burstConfetti(220);
+    launchHearts(22);
+  });
+  $("heartsBtn").addEventListener("click", ()=> launchHearts(26));
+  $("wishBtn").addEventListener("click", ()=>{
+    const msg =
+`Aditi, Happy Birthday in advance 🎂✨
+You deserve a day full of peace, smiles, and sweet surprises.
+K-drama vibes 🎬 + ice cream 🍦 + your main-character glow ✨
+— ${FROM_NAME}`;
+    burstConfetti(140);
+    launchHearts(18);
+    alert(msg);
+  });
+  $("copyBtn").addEventListener("click", async ()=>{
+    const msg =
+`Aditi, Happy Birthday in advance 🎂✨
+You deserve a day full of peace, smiles, and sweet surprises.
+K-drama vibes 🎬 + ice cream 🍦 + main-character glow ✨
+— ${FROM_NAME}`;
+    try{
+      await navigator.clipboard.writeText(msg);
+      burstConfetti(120);
+      launchHearts(12);
+      alert("Message copied ✅");
+    }catch{
+      alert("Copy not supported on this device.");
+    }
+  });
+
+  /* First impression */
+  burstConfetti(140);
+  launchHearts(14);
+</script>
+</body>
+</html>
